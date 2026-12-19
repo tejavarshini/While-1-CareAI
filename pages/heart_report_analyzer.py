@@ -1,9 +1,10 @@
+import os
+from dotenv import load_dotenv
 import streamlit as st
 import google.generativeai as genai
 from PIL import Image
 import io
 import logging
-import os
 import base64
 import pandas as pd
 import numpy as np
@@ -105,8 +106,11 @@ video_background_path = "assets/human-heart-scan-animation-heart-anatomy-with-fu
 set_video_background(video_background_path)
 
 # Set your API key
-GOOGLE_API_KEY = "AIzaSyD9FlDvG1j5Gqi1_47PpTpfRBzlA-y4V-o"
-os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
+load_dotenv()
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
+if not GOOGLE_API_KEY:
+    st.info("Heart report analysis requires a Google API key.")
+    st.stop()
 genai.configure(api_key=GOOGLE_API_KEY)
 
 # Styling - Use the comprehensive blue theme from 1Home.py

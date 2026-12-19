@@ -1,4 +1,5 @@
 import os
+from dotenv import load_dotenv
 import cv2
 import streamlit as st
 from ultralytics import YOLO
@@ -27,8 +28,9 @@ from supabase import create_client, Client
 import uuid
 
 # Supabase configuration
-SUPABASE_URL = "https://xahzxcipqkckawzcyzcl.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhaHp4Y2lwcWtja2F3emN5emNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI2NTY5ODMsImV4cCI6MjA1ODIzMjk4M30.J_ND_Jl3MwrR_Yy0v_YC7WwTGJE5dmlJuZcmhJwUvtY"
+load_dotenv()
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
 # Initialize Supabase client
 try:
@@ -100,7 +102,7 @@ def set_video_background(video_path):
     """
     st.markdown(video_html, unsafe_allow_html=True)
 
-GOOGLE_API_KEY = "AIzaSyCwbIIjKcU4TKo1a44TyeV7T9iS_UOSuZE"
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 
 

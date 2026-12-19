@@ -1,5 +1,6 @@
-import telebot
 import os
+from dotenv import load_dotenv
+import telebot
 import cv2
 from ultralytics import YOLO
 from PIL import Image
@@ -14,11 +15,12 @@ import re
 # Set logging level
 absl.logging.set_verbosity(absl.logging.ERROR)
 
-BOT_TOKEN = '8087976978:AAEe5LXm7TVdF_9qEsUYJR6NbB5bV5hsOaM'
+load_dotenv()
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 bot = telebot.TeleBot(BOT_TOKEN)
 
 # Set your API key for Google Vision and Generative AI
-GOOGLE_API_KEY = "AIzaSyCwbIIjKcU4TKo1a44TyeV7T9iS_UOSuZE"
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 
 # Initialize Google Generative AI with fixed settings

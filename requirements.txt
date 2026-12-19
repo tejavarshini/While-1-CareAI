@@ -1,13 +1,17 @@
-streamlit>=1.31.0
-opencv-python-headless==4.9.0.80
+streamlit==1.50.0
+opencv-python>=4.11
 pillow
-google-generativeai==0.3.2
-numpy
+google-generativeai>=0.8,<0.9
+numpy<2.3
 deep-translator
 SpeechRecognition
 pyttsx3
-torch
-torchvision
+# Use CPU wheels on Streamlit Community Cloud.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.9.1+cpu ; sys_platform == "linux" and platform_machine == "x86_64"
+torchvision==0.24.1+cpu ; sys_platform == "linux" and platform_machine == "x86_64"
+torch ; sys_platform != "linux" or platform_machine != "x86_64"
+torchvision ; sys_platform != "linux" or platform_machine != "x86_64"
 watchdog
 folium
 streamlit-folium

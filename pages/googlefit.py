@@ -1,3 +1,5 @@
+import os
+from dotenv import load_dotenv
 import streamlit as st
 import base64
 from googleapiclient.discovery import build
@@ -17,7 +19,7 @@ SCOPES = [
 # Load credentials and authenticate
 def authenticate():
     try:
-        client_secrets_path = "/Users/sreemadhav/SreeMadhav/Mhv CODES/MGIT/HealthProjectP7_adding_pages/pages/client_secret_247707654993-570ulm9dcot7tn929ngnci7dl2f6tdp9.apps.googleusercontent.com-2.json"
+        client_secrets_path = os.environ["GOOGLE_CLIENT_SECRETS"]
         
         with open(client_secrets_path, 'r') as f:
             client_secrets = json.load(f)
@@ -229,6 +231,11 @@ if 'logged_in' not in st.session_state or not st.session_state['logged_in']:
 
 # Add logout button
 add_logout_button()
+
+load_dotenv()
+if not os.getenv("GOOGLE_CLIENT_SECRETS"):
+    st.info("Google Fit requires a local OAuth client file. This integration is disabled in the demo.")
+    st.stop()
 
 # Set background image
 background_image_path = "assets/wallpaperflare.com_wallpaper.jpg"

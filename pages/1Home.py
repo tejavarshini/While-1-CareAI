@@ -1,7 +1,6 @@
 import os
-import cv2
+from dotenv import load_dotenv
 import streamlit as st
-from ultralytics import YOLO
 import numpy as np
 from PIL import Image
 import google.generativeai as genai
@@ -22,8 +21,6 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RL
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
-# Import Supabase client for database operations
-from supabase import create_client, Client
 import uuid
 from deep_translator import GoogleTranslator
 import speech_recognition as sr
@@ -32,16 +29,8 @@ import pyttsx3
 # Configure logging
 logging.basicConfig(level=logging.ERROR)
 
-# Supabase configuration
-SUPABASE_URL = "https://xahzxcipqkckawzcyzcl.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhaHp4Y2lwcWtja2F3emN5emNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI2NTY5ODMsImV4cCI6MjA1ODIzMjk4M30.J_ND_Jl3MwrR_Yy0v_YC7WwTGJE5dmlJuZcmhJwUvtY"
-
-# Initialize Supabase client
-try:
-    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-except Exception as e:
-    st.error(f"Failed to initialize Supabase client: {str(e)}")
-    supabase = None
+load_dotenv()
+supabase = st.session_state.get("db_client") if st.session_state.get("user_id") else None
 
 # Suppress warnings
 warnings.filterwarnings('ignore')
@@ -106,8 +95,8 @@ def set_video_background(video_path):
     """
     st.markdown(video_html, unsafe_allow_html=True)
 
-GOOGLE_API_KEY = "AIzaSyCwbIIjKcU4TKo1a44TyeV7T9iS_UOSuZE"
-os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
+
 
 
 detection_types = {
@@ -122,7 +111,8 @@ detection_types = {
     "nail": "<i class='fas fa-hand'></i> Nail Analysis"
 }
 
-genai.configure(api_key=GOOGLE_API_KEY)
+if GOOGLE_API_KEY:
+    genai.configure(api_key=GOOGLE_API_KEY)
 
 
 st.set_page_config(
@@ -432,12 +422,7 @@ try:
             "top_k": 40,
             "max_output_tokens": 2048,
         }
-    )
-
-    # Test the model initialization with a simple prompt
-    test_response = GEMINI_MODEL.generate_content("Hello")
-    if not test_response.text:
-        raise Exception("Failed to get response from model")
+    ) if GOOGLE_API_KEY else None
 
 except Exception as e:
     st.error(f"Error initializing Gemini API: {str(e)}")
@@ -487,6 +472,7 @@ with st.sidebar:
 
 def load_model(model_type):
     """Load YOLO model based on type"""
+    from ultralytics import YOLO
     try:
         # Initialize models dict if not exists
         if 'models' not in st.session_state:
@@ -921,6 +907,9 @@ def translate_page_content(selected_lang):
             st.session_state.chat_history = []
 
         # Chat input
+        if not GEMINI_MODEL:
+            st.info("Chat and image descriptions require a Google API key. Local image analysis is available.")
+            return
         if prompt := st.chat_input("Ask me anything about your health..."):
             # Display current user message
             with st.chat_message("user"):
@@ -1249,6 +1238,8 @@ def get_recommendations(diagnosis):
 
 def generate_image_description(image_data):
     """Generate a concise description for the given image using Google Generative AI."""
+    if not GOOGLE_API_KEY:
+        return ""
     try:
         # If image_data is already bytes, convert it to PIL Image
         if isinstance(image_data, bytes):
@@ -1512,7 +1503,9 @@ def create_medical_report(diagnosis, confidence, recommendations, patient_name="
 
 
 def analyze_with_model(selected_model, image_data):
-    """Simple prediction function following strict pattern"""
+    """Run inference with the selected local model."""
+    import cv2
+    from ultralytics import YOLO
     try:
         # Define model paths
         model_paths = {
@@ -1708,6 +1701,7 @@ def main():
         st.error("Unauthorized access")
         st.stop()
     
+    st.warning("Demo only. Use sample images. Results are not a medical diagnosis.")
     # Show logout button
     add_logout_button()
     
@@ -1816,6 +1810,9 @@ def main():
         st.markdown("## AI Chat Assistant")
 
         # Chat input
+        if not GEMINI_MODEL:
+            st.info("Chat and image descriptions require a Google API key. Local image analysis is available.")
+            return
         if prompt := st.chat_input("Ask me anything about your health..."):
             # Display current user message
             with st.chat_message("user"):

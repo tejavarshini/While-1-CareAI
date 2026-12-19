@@ -1,9 +1,10 @@
+import os
+from dotenv import load_dotenv
 import streamlit as st
 import google.generativeai as genai
 from PIL import Image
 import io
 import absl.logging
-import os
 import base64
 import pandas as pd
 import numpy as np
@@ -99,7 +100,8 @@ video_background_path = "/Users/sreemadhav/SreeMadhav/Mhv CODES/NITP/While(1)Car
 set_video_background(video_background_path)
 
 # Set your API key
-GOOGLE_API_KEY = "AIzaSyD9FlDvG1j5Gqi1_47PpTpfRBzlA-y4V-o"
+load_dotenv()
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 genai.configure(api_key=GOOGLE_API_KEY)
 

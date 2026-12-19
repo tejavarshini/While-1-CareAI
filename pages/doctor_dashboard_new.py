@@ -1,10 +1,11 @@
+import os
+from dotenv import load_dotenv
 import streamlit as st
 import pandas as pd
 from datetime import datetime, timedelta
 from supabase import create_client, Client
 import base64
 import time
-import os
 import requests
 import socket
 import json
@@ -12,14 +13,17 @@ import io
 from PIL import Image
 
 # Initialize Supabase client
-SUPABASE_URL = "https://xahzxcipqkckawzcyzcl.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhaHp4Y2lwcWtja2F3emN5emNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI2NTY5ODMsImV4cCI6MjA1ODIzMjk4M30.J_ND_Jl3MwrR_Yy0v_YC7WwTGJE5dmlJuZcmhJwUvtY"
+load_dotenv()
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
 # Create supabase client without immediately connecting
 supabase = None
 
 # Create a session state variable to force offline mode if needed
-if 'force_offline_mode' not in st.session_state:
+if st.session_state.get("user_id") == "test_doctor_id" or not st.session_state.get("db_client"):
+    st.session_state.force_offline_mode = True
+elif 'force_offline_mode' not in st.session_state:
     st.session_state.force_offline_mode = False
 
 # Test internet connectivity function - multiple methods
@@ -117,7 +121,7 @@ def check_supabase():
     try:
         # Try a direct HTTP request to Supabase
         response = requests.get(
-            f"{SUPABASE_URL}/rest/v1/?apikey={SUPABASE_KEY}",
+            f"{SUPABASE_URL}/rest/v1/",
             headers={
                 "apikey": SUPABASE_KEY,
                 "Authorization": f"Bearer {SUPABASE_KEY}"
@@ -139,7 +143,7 @@ def initialize_supabase():
         return False, "Offline mode is enabled"
         
     try:
-        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+        supabase = st.session_state.db_client
         return True, "Connected successfully"
     except Exception as e:
         return False, f"Error initializing Supabase client: {str(e)}"
@@ -318,6 +322,8 @@ def main():
     # Sidebar
     st.sidebar.title("Doctor's Dashboard")
     
+    if st.session_state.force_offline_mode:
+        st.info("Demo dashboard ? Sample records only")
     # Check connectivity silently without showing status
     internet_connected = check_internet()
     if not internet_connected and not st.session_state.force_offline_mode:

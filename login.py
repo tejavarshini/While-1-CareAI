@@ -1,3 +1,5 @@
+import os
+from dotenv import load_dotenv
 import streamlit as st
 import base64
 from supabase import create_client
@@ -12,17 +14,18 @@ st.set_page_config(
 )
 
 # Supabase configuration
-SUPABASE_URL = "https://xahzxcipqkckawzcyzcl.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhaHp4Y2lwcWtja2F3emN5emNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI2NTY5ODMsImV4cCI6MjA1ODIzMjk4M30.J_ND_Jl3MwrR_Yy0v_YC7WwTGJE5dmlJuZcmhJwUvtY"
+load_dotenv()
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
-# Initialize Supabase client
-try:
-    supabase = create_client(
-        supabase_url=SUPABASE_URL,
-        supabase_key=SUPABASE_KEY
-    )
-except Exception as e:
-    st.error(f"Failed to initialize Supabase client: {str(e)}")
+supabase = None
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        if "db_client" not in st.session_state:
+            st.session_state.db_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        supabase = st.session_state.db_client
+    except Exception:
+        st.warning("Email login is unavailable. Use Guest or the test doctor.")
 
 def get_base64_of_bin_file(bin_file):
     """Convert a binary file to a base64 string."""
@@ -109,7 +112,7 @@ def send_otp(email):
             "options": {
                 "email_redirect_to": None,  # Disable magic links
                 "data": {
-                    "role": st.session_state.temp_role
+                    "role": "Patient"
                 }
             }
         })
@@ -136,7 +139,7 @@ def verify_otp(email, otp_code):
                     profile_data = {
                         "id": auth_response.user.id,
                         "email": email,
-                        "role": st.session_state.get('temp_role', 'Patient'),
+                        "role": "Patient",
                         "created_at": datetime.now().isoformat()
                     }
                     
@@ -384,6 +387,7 @@ def show_login_page():
         if st.button("Guest", key="guest_btn", use_container_width=True):
             st.session_state.active_tab = "guest"
 
+    st.info("Demo only. Use sample data and images. Do not use for medical decisions.")
     # Show different content based on active tab
     if st.session_state.active_tab in ["login", "register"]:
         st.markdown('<p class="form-label">Choose your role</p>', unsafe_allow_html=True)
@@ -407,6 +411,9 @@ def show_login_page():
                     st.session_state['full_name'] = "Test Doctor"  # Simulated full name
                     st.switch_page("pages/doctor_dashboard_new.py")
             
+            if supabase is None:
+                st.caption("Email login is disabled. Choose Guest or select Doctor for a sample dashboard.")
+                return
             if st.button("Send OTP Code", use_container_width=True):
                 if email:
                     success, message = send_otp(email)
@@ -482,6 +489,8 @@ def main():
     
     if not st.session_state['logged_in']:
         show_login_page()
+    else:
+        st.switch_page("pages/doctor_dashboard_new.py" if st.session_state.get("role") == "Doctor" else "pages/1Home.py")
 
 if __name__ == '__main__':
     main() 
